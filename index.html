@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peptide Calculator</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --border: #e5e7eb;
+    --border-strong: #d1d5db;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #3b82f6;
+    --accent-soft: #dbeafe;
+    --warn: #b91c1c;
+    --warn-bg: #fef2f2;
+    --ok: #047857;
+    --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  main {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 28px 20px 80px;
+  }
+  header h1 {
+    text-align: center;
+    color: #312e81;
+    letter-spacing: 0.18em;
+    font-size: 22px;
+    margin: 0 0 6px;
+  }
+  header .sep {
+    width: 56px;
+    height: 3px;
+    background: var(--border-strong);
+    margin: 0 auto 24px;
+    border-radius: 2px;
+  }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+  .tab {
+    background: none;
+    border: 1px solid transparent;
+    border-bottom: none;
+    padding: 10px 16px;
+    font: inherit;
+    color: var(--muted);
+    cursor: pointer;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    color: var(--text);
+    background: var(--panel);
+    border-color: var(--border);
+    margin-bottom: -1px;
+    font-weight: 600;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+  .grid-two {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+  }
+  @media (max-width: 760px) {
+    .grid-two { grid-template-columns: 1fr; }
+  }
+  h2 { font-size: 15px; font-weight: 600; margin: 0 0 12px; color: var(--text); }
+  h3 { font-size: 14px; font-weight: 600; margin: 0; color: var(--text); }
+  .field-group { margin-bottom: 22px; }
+  .field-group:last-child { margin-bottom: 0; }
+  .field-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .button-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .preset {
+    background: var(--panel);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--text);
+    cursor: pointer;
+    min-width: 56px;
+    text-align: center;
+  }
+  .preset:hover { border-color: var(--accent); }
+  .preset.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: #1e40af;
+  }
+  .other-input-wrap { margin-top: 10px; }
+  .other-input-wrap label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  input[type="number"], input[type="date"], input[type="text"], select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    font: inherit;
+    background: var(--panel);
+    color: var(--text);
+  }
+  input[type="number"]:focus, input[type="date"]:focus, input[type="text"]:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  /* Syringe cards (calculator left column) */
+  .syringe-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .syringe-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--panel);
+    border: 2px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    font: inherit;
+    color: var(--text);
+    text-align: left;
+  }
+  .syringe-card:hover { border-color: var(--accent); }
+  .syringe-card.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .syringe-card .size-label {
+    font-weight: 600;
+    min-width: 64px;
+    font-size: 14px;
+  }
+  .syringe-card svg.syringe-icon { flex: 1; height: 30px; max-width: 220px; }
+
+  /* Unit chip */
+  .unit-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: var(--accent-soft);
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .unit-chip:hover {
+    background: #bfdbfe;
+    border-color: var(--accent);
+  }
+  .unit-chip::after {
+    content: "▾";
+    font-size: 9px;
+    margin-left: 2px;
+    opacity: 0.65;
+  }
+  .unit-popover {
+    background: var(--panel);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+    padding: 4px;
+    z-index: 1000;
+    min-width: 70px;
+  }
+  .unit-option {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .unit-option:hover { background: var(--accent-soft); }
+  .unit-option.selected {
+    background: var(--accent-soft);
+    color: #1e40af;
+    font-weight: 600;
+  }
+
+  /* Result strip */
+  .result-strip {
+    margin-top: 24px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    box-shadow: var(--shadow);
+  }
+  .result-strip .result-text {
+    margin: 0 0 12px;
+    font-size: 15px;
+  }
+  .result-strip strong {
+    color: #1e3a8a;
+    font-weight: 700;
+  }
+  .result-strip .warning {
+    margin: 10px 0 0;
+    color: var(--warn);
+    background: var(--warn-bg);
+    border: 1px solid #fecaca;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .ruler { width: 100%; height: auto; display: block; aspect-ratio: 1000 / 80; }
+
+  /* Recon */
+  .recon-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+  }
+  @media (max-width: 600px) {
+    .recon-grid { grid-template-columns: 1fr; }
+  }
+  .input-with-chip {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .input-with-chip input { flex: 1; }
+  .input-with-chip .unit-chip { align-self: center; }
+  .outputs {
+    margin-top: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+  }
+  .out-tile {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: #fafbff;
+  }
+  .out-tile .out-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .out-tile .out-value {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  table.ref-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+    font-size: 13px;
+  }
+  table.ref-table th, table.ref-table td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  table.ref-table th {
+    background: #f1f5f9;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn:hover { background: #2563eb; }
+  .btn.secondary {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+  }
+  .btn.secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.danger { background: #dc2626; }
+  .btn.danger:hover { background: #b91c1c; }
+
+  /* Cycle */
+  .cycle-section {
+    margin-bottom: 20px;
+  }
+  .summary-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .progress-wrap {
+    margin: 16px 0;
+  }
+  .progress-bar {
+    width: 100%;
+    height: 14px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.2s ease;
+  }
+  .progress-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  table.schedule {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 8px;
+  }
+  table.schedule th, table.schedule td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  table.schedule th {
+    background: #f1f5f9;
+    color: var(--muted);
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+  }
+  table.schedule tr.taken td { color: var(--muted); }
+  table.schedule input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+  }
+  .schedule-wrap {
+    max-height: 460px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .plan-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    align-items: end;
+  }
+  .plan-form label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .empty {
+    color: var(--muted);
+    text-align: center;
+    padding: 24px;
+    font-size: 14px;
+  }
+  .small-note {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* Phase cards */
+  .phase-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    background: #fafbff;
+  }
+  .phase-card.rest {
+    background: #faf5ff;
+    border-color: #ddd6fe;
+  }
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .phase-badge {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--accent-soft);
+    border-radius: 999px;
+    padding: 2px 10px;
+  }
+  .phase-card.rest .phase-badge {
+    background: #ede9fe;
+    color: #5b21b6;
+  }
+  .phase-type-radio {
+    display: inline-flex;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .phase-type-radio label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .phase-controls {
+    margin-left: auto;
+    display: inline-flex;
+    gap: 4px;
+  }
+  .icon-btn {
+    background: var(--panel);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    width: 30px;
+    height: 28px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .icon-btn.danger:hover { border-color: var(--warn); color: var(--warn); }
+  .icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .phase-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 10px;
+  }
+  .phase-fields label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .phase-summary {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+  }
+  .phase-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>PEPTIDE CALCULATOR</h1>
+    <div class="sep"></div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="calculator" type="button">Calculator</button>
+    <button class="tab" data-tab="reconstitution" type="button">Reconstitution</button>
+    <button class="tab" data-tab="cycle" type="button">Cycle Planner</button>
+  </nav>
+
+  <!-- ============ CALCULATOR TAB ============ -->
+  <section id="tab-calculator" class="tab-panel active">
+    <div class="grid-two">
+      <!-- Left column: syringe selection -->
+      <div class="card">
+        <div class="field-header">
+          <h2>What is the total volume of your syringe?</h2>
+          <span data-chip="syringe"></span>
+        </div>
+        <div class="syringe-stack" id="syringe-options"></div>
+      </div>
+
+      <!-- Right column: vial / water / dose -->
+      <div class="card">
+        <div class="field-group">
+          <div class="field-header">
+            <h3>Select Peptide Vial Quantity</h3>
+            <span data-chip="vial"></span>
+          </div>
+          <div class="button-group" data-presets="vial"></div>
+          <div class="other-input-wrap" data-other-wrap="vial" hidden>
+            <label>Enter vial quantity</label>
+            <input type="number" step="any" min="0" data-other="vial">
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field-header">
+            <h3>How much bacteriostatic water are you adding?</h3>
+            <span data-chip="water"></span>
+          </div>
+          <div class="button-group" data-presets="water"></div>
+          <div class="other-input-wrap" data-other-wrap="water" hidden>
+            <label>Enter water amount</label>
+            <input type="number" step="any" min="0" data-other="water">
+          </div>
+        </div>
+        <div class="field-group">
+          <div class="field-header">
+            <h3>How much of the Peptide do you want in each dose?</h3>
+            <span data-chip="dose"></span>
+          </div>
+          <div class="button-group" data-presets="dose"></div>
+          <div class="other-input-wrap" data-other-wrap="dose" hidden>
+            <label>Enter peptide quantity</label>
+            <input type="number" step="any" min="0" data-other="dose">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div class="result-strip">
+      <p class="result-text">
+        To have a dose of <strong data-out="dose-value">—</strong> <span data-chip="dose"></span>
+        pull the syringe to <strong data-out="units-value">—</strong>
+        <span class="small-note" data-out="volume-equiv"></span>
+      </p>
+      <svg class="ruler" id="ruler" viewBox="0 0 1000 80"></svg>
+      <p class="warning" data-out="warning" hidden></p>
+    </div>
+  </section>
+
+  <!-- ============ RECONSTITUTION TAB ============ -->
+  <section id="tab-reconstitution" class="tab-panel">
+    <div class="card">
+      <h2>Reconstitution Helper</h2>
+      <p class="small-note">Enter how much peptide is in the vial and how much bacteriostatic water you'll add. The concentration is computed for you.</p>
+      <div class="recon-grid" style="margin-top:12px;">
+        <div>
+          <div class="field-header"><h3>Peptide amount</h3><span data-chip="reconPeptide"></span></div>
+          <input type="number" step="any" min="0" id="recon-peptide" placeholder="e.g. 10">
+        </div>
+        <div>
+          <div class="field-header"><h3>Solvent volume</h3><span data-chip="reconSolvent"></span></div>
+          <input type="number" step="any" min="0" id="recon-solvent" placeholder="e.g. 2">
+        </div>
+      </div>
+
+      <div class="outputs">
+        <div class="out-tile">
+          <div class="out-label">Concentration</div>
+          <div class="out-value">
+            <span data-out="conc-value">—</span>
+            <span data-chip="concMass"></span>
+            <span>/</span>
+            <span data-chip="concVol"></span>
+          </div>
+        </div>
+        <div class="out-tile">
+          <div class="out-label">Total in vial</div>
+          <div class="out-value">
+            <span data-out="recon-total">—</span>
+            <span data-chip="reconPeptide"></span>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="margin-top:20px;">Per-unit reference</h3>
+      <p class="small-note">How much peptide each insulin-syringe unit (1 unit = 0.01 ml) delivers at this concentration.</p>
+      <table class="ref-table" id="recon-ref-table">
+        <thead>
+          <tr>
+            <th>Syringe</th>
+            <th>1 unit</th>
+            <th>5 units</th>
+            <th>10 units</th>
+            <th>Full syringe</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <div class="toolbar">
+        <button class="btn" id="recon-send-calc" type="button">Send to Calculator</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CYCLE PLANNER TAB ============ -->
+  <section id="tab-cycle" class="tab-panel">
+    <div class="card cycle-section">
+      <h2>Vial setup</h2>
+      <p class="small-note">Pulled from the Calculator tab. Adjust either place — they stay in sync.</p>
+      <div class="recon-grid" style="margin-top:12px;">
+        <div>
+          <div class="field-header"><h3>Peptide in vial</h3><span data-chip="cycleVialPeptide"></span></div>
+          <input type="number" step="any" min="0" id="cycle-vial-peptide">
+        </div>
+        <div>
+          <div class="field-header"><h3>Bac water added</h3><span data-chip="cycleVialSolvent"></span></div>
+          <input type="number" step="any" min="0" id="cycle-vial-solvent">
+        </div>
+      </div>
+      <div class="outputs">
+        <div class="out-tile">
+          <div class="out-label">Concentration</div>
+          <div class="out-value">
+            <span data-out="cycle-conc">—</span>
+            <span data-chip="cycleConcMass"></span>
+            <span>/</span>
+            <span data-chip="cycleConcVol"></span>
+          </div>
+        </div>
+        <div class="out-tile">
+          <div class="out-label">Total peptide</div>
+          <div class="out-value">
+            <span data-out="cycle-vial-total">—</span>
+            <span data-chip="cycleVialPeptide"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card cycle-section">
+      <h2>Plan a cycle</h2>
+      <p class="small-note">Build your cycle from one or more phases. Each phase is either <strong>active</strong> (with a dose, frequency, and length) or <strong>rest</strong> (skip days). Stack phases to titrate up or down, or to insert breaks.</p>
+
+      <div class="phase-toolbar" style="margin-top:12px;">
+        <div>
+          <label class="small-note" style="display:block; margin-bottom:4px;">Start date</label>
+          <input type="date" id="plan-start">
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; margin-left:8px;">
+          <span class="small-note">Dose unit:</span>
+          <span data-chip="cycleDose"></span>
+        </div>
+      </div>
+
+      <div id="phases-list"></div>
+
+      <div class="toolbar">
+        <button class="btn secondary" id="add-active-phase" type="button">+ Active phase</button>
+        <button class="btn secondary" id="add-rest-phase" type="button">+ Rest phase</button>
+        <button class="btn" id="plan-generate" type="button">Generate schedule</button>
+      </div>
+
+      <div class="small-note" style="margin-top:10px;">
+        Cycle length: <strong data-out="cycle-length">0</strong> days ·
+        <strong data-out="cycle-doses">0</strong> doses planned ·
+        estimated total: <strong data-out="cycle-est-mass">—</strong> <span data-chip="cycleTotalPlanned"></span>
+      </div>
+    </div>
+
+    <div class="card cycle-section">
+      <h2>Schedule</h2>
+      <div class="summary-tiles">
+        <div class="out-tile">
+          <div class="out-label">Total planned</div>
+          <div class="out-value"><span data-out="sum-planned">—</span> <span data-chip="cycleTotalPlanned"></span></div>
+        </div>
+        <div class="out-tile">
+          <div class="out-label">Taken so far</div>
+          <div class="out-value"><span data-out="sum-taken">—</span> <span data-chip="cycleTaken"></span></div>
+        </div>
+        <div class="out-tile">
+          <div class="out-label">Remaining in vial</div>
+          <div class="out-value"><span data-out="sum-remaining">—</span> <span data-chip="cycleRemaining"></span></div>
+        </div>
+        <div class="out-tile">
+          <div class="out-label">Doses left at this rate</div>
+          <div class="out-value"><span data-out="sum-doses-left">—</span></div>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="vial-progress" style="width:0%"></div></div>
+        <div class="progress-label" id="vial-progress-label">Vial consumption: 0%</div>
+      </div>
+
+      <div class="field-header" style="margin-top:8px;">
+        <h3>Doses</h3>
+        <span class="small-note">Mass column unit:</span>
+        <span data-chip="cycleScheduleDose"></span>
+        <span class="small-note">Volume column unit:</span>
+        <span data-chip="cycleScheduleVolume"></span>
+      </div>
+      <div class="schedule-wrap" id="schedule-wrap">
+        <table class="schedule" id="schedule-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Date</th>
+              <th>Phase</th>
+              <th>Dose</th>
+              <th>Volume</th>
+              <th>Units</th>
+              <th>Taken</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn secondary" id="export-json" type="button">Export JSON</button>
+        <button class="btn secondary" id="import-json-btn" type="button">Import JSON</button>
+        <input type="file" id="import-json-file" accept="application/json" hidden>
+        <button class="btn danger" id="reset-all" type="button">Reset all</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+/* ============================================================
+   UNIT SYSTEM
+   Canonical storage: grams for mass, liters for volume.
+   Every quantity in the UI is rendered as <value> <unit-chip>
+   where unit-chip is clickable to switch the display unit.
+   ============================================================ */
+
+const MASS = {
+  mcg: { factor: 1e-6, label: 'mcg' },
+  mg:  { factor: 1e-3, label: 'mg'  },
+  g:   { factor: 1,    label: 'g'   }
+};
+const VOL = {
+  ul: { factor: 1e-6, label: 'μl' },
+  ml: { factor: 1e-3, label: 'ml' },
+  l:  { factor: 1,    label: 'l'  }
+};
+
+// Which category each named field belongs to.
+const FIELD_CATEGORY = {
+  syringe: 'volume',
+  vial: 'mass',
+  water: 'volume',
+  dose: 'mass',
+  reconPeptide: 'mass',
+  reconSolvent: 'volume',
+  concMass: 'mass',
+  concVol: 'volume',
+  cycleVialPeptide: 'mass',
+  cycleVialSolvent: 'volume',
+  cycleConcMass: 'mass',
+  cycleConcVol: 'volume',
+  cycleDose: 'mass',
+  cycleTotalPlanned: 'mass',
+  cycleTaken: 'mass',
+  cycleRemaining: 'mass',
+  cycleScheduleDose: 'mass',
+  cycleScheduleVolume: 'volume',
+};
+
+function tableFor(category) { return category === 'mass' ? MASS : VOL; }
+
+function fromCanonical(canonical, unit) {
+  if (canonical === null || canonical === undefined || isNaN(canonical)) return null;
+  const t = MASS[unit] || VOL[unit];
+  return canonical / t.factor;
+}
+function toCanonical(value, unit) {
+  if (value === null || value === undefined || isNaN(value)) return null;
+  const t = MASS[unit] || VOL[unit];
+  return value * t.factor;
+}
+function unitLabel(unit) {
+  const t = MASS[unit] || VOL[unit];
+  return t ? t.label : unit;
+}
+
+function fmt(canonical, unit) {
+  if (canonical === null || canonical === undefined || isNaN(canonical)) return '—';
+  const v = fromCanonical(canonical, unit);
+  if (v === 0) return '0';
+  const abs = Math.abs(v);
+  let str;
+  if (abs >= 1000)      str = v.toFixed(0);
+  else if (abs >= 100)  str = v.toFixed(1);
+  else if (abs >= 10)   str = v.toFixed(2);
+  else if (abs >= 1)    str = v.toFixed(3);
+  else if (abs >= 0.01) str = v.toFixed(4);
+  else if (abs >= 0.0001) str = v.toFixed(6);
+  else str = v.toExponential(2);
+  if (str.includes('.') && !str.includes('e')) {
+    str = str.replace(/0+$/, '').replace(/\.$/, '');
+  }
+  return str;
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+
+const STORAGE_KEY = 'peptide-calc-v1';
+
+function defaultState() {
+  return {
+    activeTab: 'calculator',
+    calc: {
+      syringeL: 0.0003,   // 0.3 ml
+      vialG:    0.015,    // 15 mg
+      waterL:   0.003,    // 3 ml
+      doseG:    0.001,    // 1000 mcg
+      // Which preset is selected vs "other"; null means custom.
+      vialPreset: 0.015,
+      waterPreset: 0.003,
+      dosePreset: null,   // will default to a preset on first render
+    },
+    recon: {
+      peptideG: null,
+      solventL: null,
+    },
+    cycle: {
+      plan: {
+        startDate: todayIso(),
+        phases: [
+          { id: 'ph-default-1', doseG: 0.00025, frequencyDays: 1, durationDays: 30, rest: false }
+        ],
+      },
+      schedule: [],            // [{ id, date, doseG, taken, phaseIndex }]
+    },
+    units: {
+      syringe: 'ml',
+      vial: 'mg',
+      water: 'ml',
+      dose: 'mcg',
+      reconPeptide: 'mg',
+      reconSolvent: 'ml',
+      concMass: 'mcg',
+      concVol: 'ml',
+      cycleVialPeptide: 'mg',
+      cycleVialSolvent: 'ml',
+      cycleConcMass: 'mcg',
+      cycleConcVol: 'ml',
+      cycleDose: 'mcg',
+      cycleTotalPlanned: 'mg',
+      cycleTaken: 'mg',
+      cycleRemaining: 'mg',
+      cycleScheduleDose: 'mcg',
+      cycleScheduleVolume: 'ml',
+    }
+  };
+}
+
+function todayIso() {
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    migrateState(parsed);
+    const base = defaultState();
+    return deepMerge(base, parsed);
+  } catch (e) {
+    console.warn('Failed to load saved state, using defaults:', e);
+    return defaultState();
+  }
+}
+
+// Convert old single-plan shape (doseG/frequencyDays/durationDoses) to phases[].
+function migrateState(s) {
+  if (s && s.cycle && s.cycle.plan && s.cycle.plan.frequencyDays !== undefined && !s.cycle.plan.phases) {
+    const old = s.cycle.plan;
+    s.cycle.plan = {
+      startDate: old.startDate || todayIso(),
+      phases: [{
+        id: 'ph-migrated-1',
+        doseG: old.doseG || 0.00025,
+        frequencyDays: old.frequencyDays || 1,
+        durationDays: (old.durationDoses || 30) * (old.frequencyDays || 1),
+        rest: false,
+      }],
+    };
+  }
+}
+function deepMerge(base, over) {
+  if (over === null || over === undefined) return base;
+  if (typeof base !== 'object' || Array.isArray(base)) return over;
+  const out = Array.isArray(base) ? [...base] : { ...base };
+  for (const k of Object.keys(over)) {
+    if (over[k] && typeof over[k] === 'object' && !Array.isArray(over[k]) && base[k]) {
+      out[k] = deepMerge(base[k], over[k]);
+    } else {
+      out[k] = over[k];
+    }
+  }
+  return out;
+}
+let saveRaf = null;
+function saveState() {
+  if (saveRaf) return;
+  saveRaf = requestAnimationFrame(() => {
+    saveRaf = null;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  });
+}
+
+/* ============================================================
+   UnitChip popover
+   ============================================================ */
+
+let openPopover = null;
+
+function closePopover() {
+  if (openPopover) {
+    openPopover.remove();
+    openPopover = null;
+  }
+}
+document.addEventListener('click', (e) => {
+  if (openPopover && !openPopover.contains(e.target) && !e.target.classList.contains('unit-chip')) {
+    closePopover();
+  }
+});
+window.addEventListener('resize', closePopover);
+window.addEventListener('scroll', closePopover, true);
+
+function mountUnitChip(anchor, fieldName) {
+  if (!anchor) return;
+  const cat = FIELD_CATEGORY[fieldName];
+  if (!cat) return;
+  anchor.classList.add('unit-chip');
+  anchor.setAttribute('role', 'button');
+  anchor.setAttribute('tabindex', '0');
+  anchor.textContent = unitLabel(state.units[fieldName]);
+  anchor.onclick = (e) => {
+    e.stopPropagation();
+    openUnitPopover(anchor, fieldName);
+  };
+  anchor.onkeydown = (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openUnitPopover(anchor, fieldName); }
+  };
+}
+
+function openUnitPopover(anchor, fieldName) {
+  closePopover();
+  const cat = FIELD_CATEGORY[fieldName];
+  const tbl = tableFor(cat);
+  const pop = document.createElement('div');
+  pop.className = 'unit-popover';
+  Object.entries(tbl).forEach(([key, info]) => {
+    const opt = document.createElement('button');
+    opt.type = 'button';
+    opt.className = 'unit-option' + (state.units[fieldName] === key ? ' selected' : '');
+    opt.textContent = info.label;
+    opt.onclick = (ev) => {
+      ev.stopPropagation();
+      state.units[fieldName] = key;
+      closePopover();
+      render();
+      saveState();
+    };
+    pop.appendChild(opt);
+  });
+  document.body.appendChild(pop);
+  const rect = anchor.getBoundingClientRect();
+  pop.style.position = 'absolute';
+  pop.style.top = (rect.bottom + window.scrollY + 4) + 'px';
+  pop.style.left = (rect.left + window.scrollX) + 'px';
+  openPopover = pop;
+}
+
+/* ============================================================
+   CALCULATIONS
+   ============================================================ */
+
+// Returns concentration in canonical g per liter (g/l = mg/ml).
+function concentration(vialG, waterL) {
+  if (!vialG || !waterL) return null;
+  return vialG / waterL;
+}
+// Returns volume (liters) needed to deliver dose, given concentration.
+function doseVolume(doseG, vialG, waterL) {
+  const c = concentration(vialG, waterL);
+  if (!c) return null;
+  return doseG / c;
+}
+// Insulin-syringe units: 1 unit = 0.01 ml = 1e-5 L.
+function volumeToUnits(L) {
+  if (L === null) return null;
+  return L / 1e-5;
+}
+
+/* ============================================================
+   PRESET DEFINITIONS (canonical values)
+   ============================================================ */
+
+const PRESETS = {
+  syringe: [
+    { l: 0.0003, label: '0.3 ml' },
+    { l: 0.0005, label: '0.5 ml' },
+    { l: 0.001,  label: '1.0 ml' },
+  ],
+  vial:  [ { g: 5e-3 }, { g: 10e-3 }, { g: 15e-3 } ],
+  water: [ { l: 1e-3 }, { l: 2e-3 }, { l: 3e-3 }, { l: 5e-3 } ],
+  dose:  [ { g: 50e-6 }, { g: 100e-6 }, { g: 250e-6 }, { g: 500e-6 } ],
+};
+
+/* ============================================================
+   RENDER — top-level, re-derives everything from state.
+   ============================================================ */
+
+function $(sel, ctx) { return (ctx || document).querySelector(sel); }
+function $$(sel, ctx) { return Array.from((ctx || document).querySelectorAll(sel)); }
+
+function render() {
+  renderTabs();
+  renderUnitChips();
+  renderCalculator();
+  renderRecon();
+  renderCycle();
+}
+
+function renderTabs() {
+  $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === state.activeTab));
+  $$('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + state.activeTab));
+}
+
+function renderUnitChips() {
+  // Every element with data-chip="<fieldName>" becomes a unit chip for that field.
+  $$('[data-chip]').forEach(el => mountUnitChip(el, el.dataset.chip));
+}
+
+/* ---------- Calculator ---------- */
+
+function renderCalculator() {
+  // Syringe options
+  const syrWrap = $('#syringe-options');
+  if (syrWrap.childElementCount === 0) {
+    PRESETS.syringe.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'syringe-card';
+      btn.dataset.value = opt.l;
+      btn.innerHTML = `<span class="size-label"></span>${syringeSvg()}`;
+      btn.onclick = () => {
+        state.calc.syringeL = opt.l;
+        render();
+        saveState();
+      };
+      syrWrap.appendChild(btn);
+    });
+  }
+  $$('#syringe-options .syringe-card').forEach((btn, i) => {
+    const opt = PRESETS.syringe[i];
+    btn.classList.toggle('selected', Math.abs(state.calc.syringeL - opt.l) < 1e-12);
+    $('.size-label', btn).textContent = `${fmt(opt.l, state.units.syringe)} ${unitLabel(state.units.syringe)}`;
+  });
+
+  // Preset button groups
+  renderPresetGroup('vial', 'vialG', 'vialPreset', 'vial');
+  renderPresetGroup('water', 'waterL', 'waterPreset', 'water');
+  renderPresetGroup('dose', 'doseG', 'dosePreset', 'dose');
+
+  // Output
+  const c = state.calc;
+  const volL = doseVolume(c.doseG, c.vialG, c.waterL);
+  const units = volumeToUnits(volL);
+  $('[data-out="dose-value"]').textContent = fmt(c.doseG, state.units.dose);
+  if (units !== null && isFinite(units)) {
+    $('[data-out="units-value"]').textContent = units.toFixed(units >= 10 ? 1 : 2).replace(/\.?0+$/, '');
+  } else {
+    $('[data-out="units-value"]').textContent = '—';
+  }
+  // Small note: volume equivalent
+  const volEqEl = $('[data-out="volume-equiv"]');
+  if (volL !== null && isFinite(volL)) {
+    volEqEl.textContent = `  (≈ ${fmt(volL, 'ml')} ml)`;
+  } else {
+    volEqEl.textContent = '';
+  }
+
+  // Warning
+  const warnEl = $('[data-out="warning"]');
+  if (volL !== null && volL > c.syringeL + 1e-12) {
+    warnEl.hidden = false;
+    warnEl.textContent = `Dose volume (${fmt(volL, 'ml')} ml) exceeds the selected ${fmt(c.syringeL, 'ml')} ml syringe. Pick a larger syringe, add more bac water, or lower the dose.`;
+  } else {
+    warnEl.hidden = true;
+  }
+
+  // Ruler
+  drawRuler(c.syringeL, units);
+}
+
+function renderPresetGroup(fieldName, canonicalKey, presetKey, chipName) {
+  const wrap = $(`[data-presets="${fieldName}"]`);
+  const otherWrap = $(`[data-other-wrap="${fieldName}"]`);
+  const otherInput = $(`[data-other="${fieldName}"]`);
+  const presets = PRESETS[fieldName];
+  const cat = FIELD_CATEGORY[chipName];
+  const unit = state.units[chipName];
+  const canonicalValueKey = cat === 'mass' ? 'g' : 'l';
+
+  if (wrap.childElementCount === 0) {
+    presets.forEach((p) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'preset';
+      btn.onclick = () => {
+        state.calc[canonicalKey] = p[canonicalValueKey];
+        state.calc[presetKey] = p[canonicalValueKey];
+        if (otherInput) otherInput.value = '';
+        render();
+        saveState();
+      };
+      wrap.appendChild(btn);
+    });
+    const other = document.createElement('button');
+    other.type = 'button';
+    other.className = 'preset';
+    other.textContent = 'Other';
+    other.dataset.other = '1';
+    other.onclick = () => {
+      state.calc[presetKey] = null;
+      render();
+      saveState();
+      if (otherInput) otherInput.focus();
+    };
+    wrap.appendChild(other);
+
+    if (otherInput) {
+      otherInput.addEventListener('input', () => {
+        const v = parseFloat(otherInput.value);
+        if (isFinite(v) && v >= 0) {
+          state.calc[canonicalKey] = toCanonical(v, state.units[chipName]);
+          state.calc[presetKey] = null;
+          render();
+          saveState();
+        }
+      });
+    }
+  }
+
+  // Update button labels and selection state
+  const btns = $$('.preset', wrap);
+  presets.forEach((p, i) => {
+    btns[i].textContent = `${fmt(p[canonicalValueKey], unit)} ${unitLabel(unit)}`;
+    btns[i].classList.toggle('selected',
+      state.calc[presetKey] !== null && Math.abs(state.calc[presetKey] - p[canonicalValueKey]) < 1e-15
+    );
+  });
+  const otherBtn = $('[data-other="1"]', wrap);
+  const isOther = state.calc[presetKey] === null;
+  otherBtn.classList.toggle('selected', isOther);
+  otherWrap.hidden = !isOther;
+  if (isOther && otherInput && document.activeElement !== otherInput) {
+    const displayed = fromCanonical(state.calc[canonicalKey], unit);
+    otherInput.value = (displayed === null || isNaN(displayed)) ? '' : String(+displayed.toFixed(6));
+  }
+}
+
+function syringeSvg() {
+  return `<svg class="syringe-icon" viewBox="0 0 220 30" preserveAspectRatio="xMidYMid meet">
+    <rect x="0" y="13" width="20" height="4" fill="#9ca3af"/>
+    <rect x="18" y="9" width="8" height="12" fill="#6b7280"/>
+    <rect x="26" y="7" width="140" height="16" fill="white" stroke="#9ca3af" stroke-width="1"/>
+    <g stroke="#9ca3af" stroke-width="0.6">
+      ${Array.from({length: 13}, (_, i) => `<line x1="${36 + i*10}" y1="7" x2="${36 + i*10}" y2="12"/>`).join('')}
+    </g>
+    <rect x="120" y="8" width="46" height="14" fill="#fb923c"/>
+    <polygon points="166,9 178,15 166,21" fill="#9ca3af"/>
+    <rect x="178" y="14" width="42" height="2" fill="#9ca3af"/>
+  </svg>`;
+}
+
+function drawRuler(syringeL, fillUnits) {
+  const svg = $('#ruler');
+  svg.innerHTML = '';
+  const maxUnits = Math.round((syringeL || 0) / 1e-5); // 0.3 ml → 30
+  if (maxUnits <= 0) return;
+  const W = 1000, H = 80;
+  const padL = 20, padR = 20;
+  const usable = W - padL - padR;
+  const px = (u) => padL + (u / maxUnits) * usable;
+  const labelEvery = maxUnits >= 100 ? 10 : 5;
+
+  // Background "empty" bar
+  const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  bg.setAttribute('x', padL); bg.setAttribute('y', 18);
+  bg.setAttribute('width', usable); bg.setAttribute('height', 26);
+  bg.setAttribute('fill', '#f1f5f9');
+  bg.setAttribute('stroke', '#cbd5e1');
+  bg.setAttribute('rx', 4);
+  svg.appendChild(bg);
+
+  // Filled bar
+  let f = fillUnits;
+  if (f === null || !isFinite(f) || f < 0) f = 0;
+  const clamped = Math.min(f, maxUnits);
+  if (clamped > 0) {
+    const fill = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    fill.setAttribute('x', padL);
+    fill.setAttribute('y', 18);
+    fill.setAttribute('width', (clamped / maxUnits) * usable);
+    fill.setAttribute('height', 26);
+    fill.setAttribute('fill', '#3b82f6');
+    fill.setAttribute('rx', 4);
+    svg.appendChild(fill);
+  }
+
+  // Ticks + labels
+  for (let i = 0; i <= maxUnits; i++) {
+    const isMajor = i % labelEvery === 0;
+    const tick = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    tick.setAttribute('x1', px(i)); tick.setAttribute('x2', px(i));
+    tick.setAttribute('y1', 44);
+    tick.setAttribute('y2', isMajor ? 60 : 52);
+    tick.setAttribute('stroke', '#475569');
+    tick.setAttribute('stroke-width', isMajor ? 1.4 : 0.7);
+    svg.appendChild(tick);
+    if (isMajor && i > 0) {
+      const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      txt.setAttribute('x', px(i));
+      txt.setAttribute('y', 74);
+      txt.setAttribute('text-anchor', 'middle');
+      txt.setAttribute('font-size', '14');
+      txt.setAttribute('fill', '#334155');
+      txt.textContent = i;
+      svg.appendChild(txt);
+    }
+  }
+
+  // Pointer triangle at fill end (if dose fits)
+  if (clamped > 0 && f <= maxUnits + 1e-9) {
+    const x = px(clamped);
+    const tri = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+    tri.setAttribute('points', `${x-5},10 ${x+5},10 ${x},18`);
+    tri.setAttribute('fill', '#1e3a8a');
+    svg.appendChild(tri);
+  }
+}
+
+/* ---------- Reconstitution ---------- */
+
+function renderRecon() {
+  const r = state.recon;
+  const peptideInput = $('#recon-peptide');
+  const solventInput = $('#recon-solvent');
+  if (document.activeElement !== peptideInput) {
+    peptideInput.value = r.peptideG === null ? '' : String(+fromCanonical(r.peptideG, state.units.reconPeptide).toFixed(6));
+  }
+  if (document.activeElement !== solventInput) {
+    solventInput.value = r.solventL === null ? '' : String(+fromCanonical(r.solventL, state.units.reconSolvent).toFixed(6));
+  }
+
+  const c = concentration(r.peptideG, r.solventL); // g/l
+  $('[data-out="conc-value"]').textContent = c === null ? '—' : (() => {
+    const top = fromCanonical(c, state.units.concMass); // g/l → unit_mass per liter
+    const bot = fromCanonical(1, state.units.concVol);  // 1 liter in unit_vol
+    const ratio = top / bot;
+    return fmtPlain(ratio);
+  })();
+
+  $('[data-out="recon-total"]').textContent = r.peptideG === null ? '—' : fmt(r.peptideG, state.units.reconPeptide);
+
+  // Reference table
+  const tbody = $('#recon-ref-table tbody');
+  tbody.innerHTML = '';
+  PRESETS.syringe.forEach(syr => {
+    const tr = document.createElement('tr');
+    const maxUnits = Math.round(syr.l / 1e-5);
+    const cells = [
+      `${fmt(syr.l, 'ml')} ml (${maxUnits} units)`,
+      perUnit(c, 1),
+      perUnit(c, 5),
+      perUnit(c, 10),
+      perUnit(c, maxUnits),
+    ];
+    cells.forEach(txt => {
+      const td = document.createElement('td');
+      td.innerHTML = txt;
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+function fmtPlain(n) {
+  if (n === null || !isFinite(n) || isNaN(n)) return '—';
+  if (n === 0) return '0';
+  const abs = Math.abs(n);
+  let str;
+  if (abs >= 1000) str = n.toFixed(0);
+  else if (abs >= 100) str = n.toFixed(1);
+  else if (abs >= 10) str = n.toFixed(2);
+  else if (abs >= 1) str = n.toFixed(3);
+  else if (abs >= 0.01) str = n.toFixed(4);
+  else str = n.toExponential(2);
+  if (str.includes('.') && !str.includes('e')) str = str.replace(/0+$/, '').replace(/\.$/, '');
+  return str;
+}
+
+function perUnit(concGperL, units) {
+  if (concGperL === null) return '—';
+  const volL = units * 1e-5;       // 1 unit = 0.01 ml = 1e-5 L
+  const massG = concGperL * volL;  // g
+  return `${fmt(massG, state.units.concMass)} ${unitLabel(state.units.concMass)}`;
+}
+
+/* ---------- Cycle Planner ---------- */
+
+function renderCycle() {
+  const c = state.calc;
+  const cy = state.cycle;
+
+  // Vial setup mirrors the calculator (we display calculator values; edits feed back).
+  const vialInput = $('#cycle-vial-peptide');
+  const solventInput = $('#cycle-vial-solvent');
+  if (document.activeElement !== vialInput) {
+    vialInput.value = c.vialG === null ? '' : String(+fromCanonical(c.vialG, state.units.cycleVialPeptide).toFixed(6));
+  }
+  if (document.activeElement !== solventInput) {
+    solventInput.value = c.waterL === null ? '' : String(+fromCanonical(c.waterL, state.units.cycleVialSolvent).toFixed(6));
+  }
+
+  const conc = concentration(c.vialG, c.waterL); // g/l
+  $('[data-out="cycle-conc"]').textContent = conc === null ? '—' : (() => {
+    const top = fromCanonical(conc, state.units.cycleConcMass);
+    const bot = fromCanonical(1, state.units.cycleConcVol);
+    return fmtPlain(top / bot);
+  })();
+  $('[data-out="cycle-vial-total"]').textContent = c.vialG === null ? '—' : fmt(c.vialG, state.units.cycleVialPeptide);
+
+  // Start date input
+  $('#plan-start').value = cy.plan.startDate || todayIso();
+
+  // Phases
+  renderPhases();
+
+  // Schedule table
+  const tbody = $('#schedule-table tbody');
+  tbody.innerHTML = '';
+  if (cy.schedule.length === 0) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td colspan="7" class="empty">No schedule yet — set up your phases above and click <strong>Generate schedule</strong>.</td>`;
+    tbody.appendChild(tr);
+  } else {
+    cy.schedule.forEach((d, i) => {
+      const volL = doseVolume(d.doseG, c.vialG, c.waterL);
+      const units = volumeToUnits(volL);
+      const tr = document.createElement('tr');
+      if (d.taken) tr.classList.add('taken');
+      const phaseLabel = d.phaseIndex !== undefined ? `P${d.phaseIndex + 1}` : '—';
+      tr.innerHTML = `
+        <td>${i + 1}</td>
+        <td>${d.date}</td>
+        <td>${phaseLabel}</td>
+        <td>${fmt(d.doseG, state.units.cycleScheduleDose)} ${unitLabel(state.units.cycleScheduleDose)}</td>
+        <td>${volL === null ? '—' : fmt(volL, state.units.cycleScheduleVolume) + ' ' + unitLabel(state.units.cycleScheduleVolume)}</td>
+        <td>${units === null || !isFinite(units) ? '—' : (units >= 10 ? units.toFixed(1) : units.toFixed(2)).replace(/\.?0+$/, '')}</td>
+        <td><input type="checkbox" ${d.taken ? 'checked' : ''} data-idx="${i}"></td>
+      `;
+      tbody.appendChild(tr);
+    });
+    $$('#schedule-table input[type="checkbox"]').forEach(cb => {
+      cb.onchange = () => {
+        const idx = parseInt(cb.dataset.idx, 10);
+        cy.schedule[idx].taken = cb.checked;
+        render();
+        saveState();
+      };
+    });
+  }
+
+  // Summary tiles
+  const planned = cy.schedule.reduce((s, d) => s + d.doseG, 0);
+  const taken = cy.schedule.reduce((s, d) => s + (d.taken ? d.doseG : 0), 0);
+  const remaining = (c.vialG || 0) - taken;
+  // doses-left rate: average remaining dose size across the remaining (unchecked) schedule, fall back to phase[0].dose
+  const nextDoseG = (() => {
+    const next = cy.schedule.find(d => !d.taken);
+    if (next) return next.doseG;
+    const activePhase = cy.plan.phases.find(p => !p.rest && p.doseG > 0);
+    return activePhase ? activePhase.doseG : null;
+  })();
+  const dosesLeft = (nextDoseG && nextDoseG > 0 && remaining > 0) ? Math.floor(remaining / nextDoseG) : 0;
+  $('[data-out="sum-planned"]').textContent = fmt(planned, state.units.cycleTotalPlanned);
+  $('[data-out="sum-taken"]').textContent = fmt(taken, state.units.cycleTaken);
+  $('[data-out="sum-remaining"]').textContent = fmt(remaining, state.units.cycleRemaining);
+  $('[data-out="sum-doses-left"]').textContent = String(dosesLeft);
+
+  const pct = (c.vialG && c.vialG > 0) ? Math.min(100, Math.max(0, (taken / c.vialG) * 100)) : 0;
+  $('#vial-progress').style.width = pct + '%';
+  $('#vial-progress-label').textContent = `Vial consumption: ${pct.toFixed(1)}% (taken ${fmt(taken, state.units.cycleTaken)} ${unitLabel(state.units.cycleTaken)} of ${c.vialG === null ? '—' : fmt(c.vialG, state.units.cycleTaken) + ' ' + unitLabel(state.units.cycleTaken)})`;
+}
+
+/* ============================================================
+   EVENT WIRING
+   ============================================================ */
+
+function wireEvents() {
+  // Tabs
+  $$('.tab').forEach(t => {
+    t.onclick = () => {
+      state.activeTab = t.dataset.tab;
+      render();
+      saveState();
+    };
+  });
+
+  // Recon inputs
+  $('#recon-peptide').addEventListener('input', (e) => {
+    const v = parseFloat(e.target.value);
+    state.recon.peptideG = isFinite(v) && v >= 0 ? toCanonical(v, state.units.reconPeptide) : null;
+    renderRecon();
+    saveState();
+  });
+  $('#recon-solvent').addEventListener('input', (e) => {
+    const v = parseFloat(e.target.value);
+    state.recon.solventL = isFinite(v) && v >= 0 ? toCanonical(v, state.units.reconSolvent) : null;
+    renderRecon();
+    saveState();
+  });
+  $('#recon-send-calc').onclick = () => {
+    if (state.recon.peptideG) {
+      state.calc.vialG = state.recon.peptideG;
+      state.calc.vialPreset = null;
+    }
+    if (state.recon.solventL) {
+      state.calc.waterL = state.recon.solventL;
+      state.calc.waterPreset = null;
+    }
+    state.activeTab = 'calculator';
+    render();
+    saveState();
+  };
+
+  // Cycle vial inputs (write back into state.calc so calculator stays in sync)
+  $('#cycle-vial-peptide').addEventListener('input', (e) => {
+    const v = parseFloat(e.target.value);
+    if (isFinite(v) && v >= 0) {
+      state.calc.vialG = toCanonical(v, state.units.cycleVialPeptide);
+      state.calc.vialPreset = null;
+    }
+    render();
+    saveState();
+  });
+  $('#cycle-vial-solvent').addEventListener('input', (e) => {
+    const v = parseFloat(e.target.value);
+    if (isFinite(v) && v >= 0) {
+      state.calc.waterL = toCanonical(v, state.units.cycleVialSolvent);
+      state.calc.waterPreset = null;
+    }
+    render();
+    saveState();
+  });
+
+  // Plan form
+  $('#plan-start').addEventListener('input', (e) => {
+    state.cycle.plan.startDate = e.target.value || todayIso();
+    saveState();
+  });
+  $('#add-active-phase').onclick = () => addPhase(false);
+  $('#add-rest-phase').onclick = () => addPhase(true);
+  $('#plan-generate').onclick = () => {
+    generateSchedule();
+    renderCycle();
+    saveState();
+  };
+
+  // Import / export / reset
+  $('#export-json').onclick = exportJson;
+  $('#import-json-btn').onclick = () => $('#import-json-file').click();
+  $('#import-json-file').addEventListener('change', importJson);
+  $('#reset-all').onclick = resetAll;
+}
+
+function generateSchedule() {
+  const p = state.cycle.plan;
+  if (!p.startDate || !Array.isArray(p.phases) || p.phases.length === 0) return;
+  const start = new Date(p.startDate + 'T00:00:00');
+  const pad = n => String(n).padStart(2, '0');
+  let dayCursor = 0;
+  const out = [];
+  p.phases.forEach((phase, pi) => {
+    const dur = Math.max(0, Math.round(phase.durationDays || 0));
+    if (!phase.rest && phase.doseG > 0 && phase.frequencyDays > 0) {
+      const freq = Math.max(1, Math.round(phase.frequencyDays));
+      for (let i = 0; i < dur; i += freq) {
+        const d = new Date(start);
+        d.setDate(d.getDate() + dayCursor + i);
+        out.push({
+          id: `p${pi}-d${i}-${Date.now().toString(36)}`,
+          date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+          doseG: phase.doseG,
+          taken: false,
+          phaseIndex: pi,
+        });
+      }
+    }
+    dayCursor += dur;
+  });
+  state.cycle.schedule = out;
+}
+
+/* ---------- Phase management ---------- */
+
+let _phaseIdCounter = 1;
+function nextPhaseId() {
+  return `ph-${Date.now().toString(36)}-${_phaseIdCounter++}`;
+}
+
+function phaseDoseCount(phase) {
+  if (phase.rest || !phase.frequencyDays || phase.frequencyDays <= 0) return 0;
+  return Math.ceil((phase.durationDays || 0) / phase.frequencyDays);
+}
+
+function computeCycleTotals() {
+  let days = 0, doses = 0, totalMass = 0;
+  state.cycle.plan.phases.forEach(p => {
+    days += Math.max(0, Math.round(p.durationDays || 0));
+    if (!p.rest && p.doseG > 0) {
+      const c = phaseDoseCount(p);
+      doses += c;
+      totalMass += c * p.doseG;
+    }
+  });
+  return { days, doses, totalMass };
+}
+
+function phaseSummaryText(phase) {
+  if (phase.rest) {
+    return `Skip ${phase.durationDays} day${phase.durationDays === 1 ? '' : 's'} — no doses.`;
+  }
+  const count = phaseDoseCount(phase);
+  const doseStr = phase.doseG ? `${fmt(phase.doseG, state.units.cycleDose)} ${unitLabel(state.units.cycleDose)}` : '—';
+  const freqStr = phase.frequencyDays === 1 ? 'daily' : `every ${phase.frequencyDays} days`;
+  return `→ ${count} dose${count === 1 ? '' : 's'} of ${doseStr} ${freqStr} across ${phase.durationDays} day${phase.durationDays === 1 ? '' : 's'}`;
+}
+
+function renderPhases() {
+  const wrap = $('#phases-list');
+  wrap.innerHTML = '';
+  const phases = state.cycle.plan.phases;
+  phases.forEach((phase, idx) => {
+    const card = document.createElement('div');
+    card.className = 'phase-card' + (phase.rest ? ' rest' : '');
+    const doseVal = (phase.doseG === null || phase.doseG === undefined)
+      ? ''
+      : String(+fromCanonical(phase.doseG, state.units.cycleDose).toFixed(6));
+    card.innerHTML = `
+      <div class="phase-header">
+        <span class="phase-badge">${phase.rest ? 'Rest' : 'Phase'} ${idx + 1}</span>
+        <div class="phase-type-radio">
+          <label><input type="radio" name="ph-type-${idx}" value="active" ${!phase.rest ? 'checked' : ''}> Active</label>
+          <label><input type="radio" name="ph-type-${idx}" value="rest" ${phase.rest ? 'checked' : ''}> Rest</label>
+        </div>
+        <div class="phase-controls">
+          <button class="icon-btn" data-action="up" title="Move up" ${idx === 0 ? 'disabled' : ''}>↑</button>
+          <button class="icon-btn" data-action="down" title="Move down" ${idx === phases.length - 1 ? 'disabled' : ''}>↓</button>
+          <button class="icon-btn danger" data-action="delete" title="Delete phase" ${phases.length <= 1 ? 'disabled' : ''}>✕</button>
+        </div>
+      </div>
+      <div class="phase-fields">
+        ${phase.rest ? `
+          <div>
+            <label>Duration (days)</label>
+            <input type="number" min="1" step="1" data-field="duration" value="${phase.durationDays}">
+          </div>
+        ` : `
+          <div>
+            <label>Dose (${unitLabel(state.units.cycleDose)})</label>
+            <input type="number" min="0" step="any" data-field="dose" value="${doseVal}">
+          </div>
+          <div>
+            <label>Every (days)</label>
+            <input type="number" min="1" step="1" data-field="frequency" value="${phase.frequencyDays}">
+          </div>
+          <div>
+            <label>For (days)</label>
+            <input type="number" min="1" step="1" data-field="duration" value="${phase.durationDays}">
+          </div>
+        `}
+      </div>
+      <div class="phase-summary">${phaseSummaryText(phase)}</div>
+    `;
+    $$('input[data-field]', card).forEach(input => {
+      input.addEventListener('input', () => updatePhaseField(idx, input.dataset.field, input.value));
+    });
+    $$('input[type="radio"]', card).forEach(r => {
+      r.addEventListener('change', () => togglePhaseType(idx, r.value === 'rest'));
+    });
+    $('[data-action="up"]', card).onclick = () => movePhase(idx, -1);
+    $('[data-action="down"]', card).onclick = () => movePhase(idx, +1);
+    $('[data-action="delete"]', card).onclick = () => deletePhase(idx);
+    wrap.appendChild(card);
+  });
+
+  refreshPlannerTotals();
+}
+
+function refreshPlannerTotals() {
+  const totals = computeCycleTotals();
+  $('[data-out="cycle-length"]').textContent = totals.days;
+  $('[data-out="cycle-doses"]').textContent = totals.doses;
+  $('[data-out="cycle-est-mass"]').textContent = fmt(totals.totalMass, state.units.cycleTotalPlanned);
+}
+
+function updatePhaseField(idx, field, valueStr) {
+  const phase = state.cycle.plan.phases[idx];
+  const v = parseFloat(valueStr);
+  if (field === 'dose') {
+    phase.doseG = isFinite(v) && v >= 0 ? toCanonical(v, state.units.cycleDose) : null;
+  } else if (field === 'frequency') {
+    phase.frequencyDays = isFinite(v) && v >= 1 ? Math.round(v) : 1;
+  } else if (field === 'duration') {
+    phase.durationDays = isFinite(v) && v >= 1 ? Math.round(v) : 1;
+  }
+  // Update just the summary line (don't rebuild — would steal focus)
+  const card = $$('#phases-list .phase-card')[idx];
+  if (card) {
+    const summary = $('.phase-summary', card);
+    if (summary) summary.textContent = phaseSummaryText(phase);
+  }
+  refreshPlannerTotals();
+  saveState();
+}
+
+function togglePhaseType(idx, isRest) {
+  const phase = state.cycle.plan.phases[idx];
+  phase.rest = isRest;
+  if (!isRest && (!phase.doseG || phase.doseG <= 0)) {
+    phase.doseG = toCanonical(100, state.units.cycleDose); // sensible starter
+  }
+  if (!phase.frequencyDays || phase.frequencyDays < 1) phase.frequencyDays = 1;
+  if (!phase.durationDays || phase.durationDays < 1) phase.durationDays = isRest ? 2 : 7;
+  renderPhases();
+  saveState();
+}
+
+function movePhase(idx, delta) {
+  const arr = state.cycle.plan.phases;
+  const target = idx + delta;
+  if (target < 0 || target >= arr.length) return;
+  const tmp = arr[idx];
+  arr[idx] = arr[target];
+  arr[target] = tmp;
+  renderPhases();
+  saveState();
+}
+
+function deletePhase(idx) {
+  const arr = state.cycle.plan.phases;
+  if (arr.length <= 1) return; // keep at least one
+  arr.splice(idx, 1);
+  renderPhases();
+  saveState();
+}
+
+function addPhase(rest) {
+  const arr = state.cycle.plan.phases;
+  // Seed dose/frequency from the last active phase if any
+  const lastActive = [...arr].reverse().find(p => !p.rest);
+  const newPhase = rest
+    ? { id: nextPhaseId(), doseG: null, frequencyDays: 1, durationDays: 2, rest: true }
+    : {
+        id: nextPhaseId(),
+        doseG: lastActive && lastActive.doseG ? lastActive.doseG : toCanonical(100, state.units.cycleDose),
+        frequencyDays: lastActive ? lastActive.frequencyDays : 1,
+        durationDays: 7,
+        rest: false,
+      };
+  arr.push(newPhase);
+  renderPhases();
+  saveState();
+}
+
+function exportJson() {
+  const data = JSON.stringify(state, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `peptide-plan-${todayIso()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function importJson(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  if (!confirm('Importing will replace your current state. Continue?')) {
+    e.target.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      state = deepMerge(defaultState(), parsed);
+      render();
+      saveState();
+    } catch (err) {
+      alert('Could not parse JSON: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function resetAll() {
+  if (!confirm('Reset all state? This clears the calculator inputs, reconstitution values, and your cycle schedule.')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = defaultState();
+  render();
+  saveState();
+}
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+
+document.addEventListener('DOMContentLoaded', () => {
+  wireEvents();
+  render();
+});
+</script>
+</body>
+</html>
