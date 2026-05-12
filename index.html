@@ -520,6 +520,37 @@
     margin-bottom: 12px;
     flex-wrap: wrap;
   }
+
+  /* Tab intro text */
+  .tab-intro {
+    font-size: 14px;
+    color: var(--muted);
+    margin: 0 0 16px;
+    line-height: 1.5;
+  }
+  .tab-intro strong { color: var(--text); }
+
+  /* Glossary */
+  .glossary dl { margin: 0; }
+  .glossary dt {
+    font-weight: 600;
+    margin-top: 14px;
+    color: var(--text);
+  }
+  .glossary dt:first-child { margin-top: 0; }
+  .glossary dd {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .glossary .disclaimer {
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    color: var(--warn);
+    font-size: 13px;
+  }
 </style>
 </head>
 <body>
@@ -533,10 +564,17 @@
     <button class="tab active" data-tab="calculator" type="button">Calculator</button>
     <button class="tab" data-tab="reconstitution" type="button">Reconstitution</button>
     <button class="tab" data-tab="cycle" type="button">Cycle Planner</button>
+    <button class="tab" data-tab="glossary" type="button">Glossary</button>
   </nav>
 
   <!-- ============ CALCULATOR TAB ============ -->
   <section id="tab-calculator" class="tab-panel active">
+    <p class="tab-intro">
+      Use this tab to figure out <strong>how far to draw the syringe</strong> for a given dose.
+      Pick your syringe size, enter the peptide mass in the vial, the bacteriostatic water you added,
+      and your target dose — the result tells you the unit mark to pull to on the syringe.
+      Click any unit label (e.g. <em>mg</em>, <em>ml</em>, <em>mcg</em>) to switch units.
+    </p>
     <div class="grid-two">
       <!-- Left column: syringe selection -->
       <div class="card">
@@ -599,6 +637,13 @@
 
   <!-- ============ RECONSTITUTION TAB ============ -->
   <section id="tab-reconstitution" class="tab-panel">
+    <p class="tab-intro">
+      Use this tab <strong>before you mix a new vial</strong> to plan the concentration.
+      Enter the peptide mass and the bacteriostatic water you plan to add; the tab shows the
+      resulting concentration and a per-unit reference table so you can choose a water amount
+      that produces clean dose math (e.g. "10 units = 100 mcg"). Hit <em>Send to Calculator</em>
+      to copy these values over once you're happy.
+    </p>
     <div class="card">
       <h2>Reconstitution Helper</h2>
       <p class="small-note">Enter how much peptide is in the vial and how much bacteriostatic water you'll add. The concentration is computed for you.</p>
@@ -655,6 +700,13 @@
 
   <!-- ============ CYCLE PLANNER TAB ============ -->
   <section id="tab-cycle" class="tab-panel">
+    <p class="tab-intro">
+      Use this tab to <strong>plan and track a multi-week cycle</strong>. Confirm your vial below,
+      build the cycle from one or more phases (<em>active</em> phases have a dose, frequency, and
+      duration; <em>rest</em> phases skip days), then generate a dated schedule you can check off
+      as you go. Progress and remaining vial are tracked at the bottom. Use <em>Export JSON</em>
+      to back up your plan.
+    </p>
     <div class="card cycle-section">
       <h2>Vial setup</h2>
       <p class="small-note">Pulled from the Calculator tab. Adjust either place — they stay in sync.</p>
@@ -774,6 +826,65 @@
         <input type="file" id="import-json-file" accept="application/json" hidden>
         <button class="btn danger" id="reset-all" type="button">Reset all</button>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ GLOSSARY TAB ============ -->
+  <section id="tab-glossary" class="tab-panel">
+    <p class="tab-intro">
+      Quick reference for the terms used throughout this calculator. If a label on another tab
+      isn't clear, check here first.
+    </p>
+    <div class="card glossary">
+      <dl>
+        <dt>Peptide</dt>
+        <dd>A short chain of amino acids — the active compound dosed from the vial.</dd>
+
+        <dt>Vial</dt>
+        <dd>The sealed glass container holding lyophilized (freeze-dried) peptide before water is added.</dd>
+
+        <dt>Bacteriostatic water (bac water)</dt>
+        <dd>Sterile water with a preservative (typically 0.9% benzyl alcohol) used to dissolve the dry peptide. The preservative lets a reconstituted vial be reused for several weeks under refrigeration.</dd>
+
+        <dt>Reconstitution</dt>
+        <dd>The act of adding bacteriostatic water to dry peptide to produce an injectable solution.</dd>
+
+        <dt>Concentration</dt>
+        <dd>How much peptide is dissolved in a given volume of solution, expressed e.g. as mg/ml. Computed as <em>vial mass ÷ water volume</em>.</dd>
+
+        <dt>Dose</dt>
+        <dd>The mass of peptide delivered in one injection (e.g. 250 mcg). The Calculator converts your target dose into a volume on the syringe.</dd>
+
+        <dt>Syringe</dt>
+        <dd>Insulin syringe used to draw and inject the dose. Common total volumes are 0.3 ml, 0.5 ml, and 1.0 ml.</dd>
+
+        <dt>Unit</dt>
+        <dd>The smallest tick mark on an insulin syringe. <strong>1 unit = 0.01 ml.</strong> A 0.3 ml syringe has 30 units, a 0.5 ml has 50, a 1.0 ml has 100.</dd>
+
+        <dt>Cycle</dt>
+        <dd>A planned course of dosing over a stretch of time (e.g. an 8-week protocol).</dd>
+
+        <dt>Phase</dt>
+        <dd>A contiguous block within a cycle. <strong>Active</strong> phases have a dose, frequency, and duration; <strong>Rest</strong> phases skip days entirely.</dd>
+
+        <dt>Frequency</dt>
+        <dd>How often a dose is taken inside an active phase. "Every 1 day" = daily, "every 2 days" = every other day, and so on.</dd>
+
+        <dt>Duration</dt>
+        <dd>How many days the phase runs for. Total cycle length is the sum of all phase durations.</dd>
+
+        <dt>Titration</dt>
+        <dd>Gradually changing the dose across phases — e.g. ramping up at the start of a cycle or tapering down at the end. Built by stacking active phases with different dose values.</dd>
+
+        <dt>Mass units</dt>
+        <dd><code>mcg</code> (micrograms) &lt; <code>mg</code> (milligrams) &lt; <code>g</code> (grams). 1 mg = 1000 mcg; 1 g = 1000 mg.</dd>
+
+        <dt>Volume units</dt>
+        <dd><code>μl</code> (microliters) &lt; <code>ml</code> (milliliters) &lt; <code>l</code> (liters). 1 ml = 1000 μl; 1 l = 1000 ml.</dd>
+      </dl>
+      <p class="disclaimer">
+        This calculator is a math tool, not medical advice. Always consult a licensed clinician before using any peptide.
+      </p>
     </div>
   </section>
 </main>
