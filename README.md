@@ -31,7 +31,7 @@ python3 -m http.server 8000
 
 The `.nojekyll` file ensures GitHub Pages serves the HTML as-is rather than running Jekyll.
 
-## Sanity check (matches `pic.png`)
+## Sanity check
 
 | Syringe | Vial   | Bac water | Dose       | Pull to |
 | ------- | ------ | --------- | ---------- | ------- |
